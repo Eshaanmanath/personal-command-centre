@@ -1936,3 +1936,248 @@ input {
     padding: 13px 11px;
   }
 }
+
+/* M4: Gemini email intelligence */
+.inbox-ai-privacy-note {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.inbox-ai-privacy-note svg {
+  flex: 0 0 auto;
+  color: #8e9ac0;
+}
+
+.inbox-message-item {
+  border-bottom: 1px solid #202531;
+}
+
+.inbox-message-item:last-child {
+  border-bottom: 0;
+}
+
+.inbox-message-row {
+  border-bottom: 0;
+}
+
+.inbox-ai-button,
+.inbox-open-email {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 30px;
+  border: 1px solid #343c51;
+  border-radius: 8px;
+  background: #171c29;
+  color: #c8d0e3;
+  font-size: 10px;
+  text-decoration: none;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.inbox-ai-button {
+  padding: 0 10px;
+  cursor: pointer;
+}
+
+.inbox-ai-button:hover,
+.inbox-open-email:hover {
+  border-color: #707fd0;
+  background: #242b40;
+  color: #fff;
+}
+
+.inbox-ai-button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.inbox-open-email {
+  width: 30px;
+  color: #7f8aa4;
+}
+
+.inbox-ai-analysis {
+  margin: 0 18px 16px 40px;
+  padding: 14px 16px;
+  border: 1px solid #30374b;
+  border-radius: 12px;
+  background: linear-gradient(145deg, rgb(33 39 60 / 72%), rgb(20 24 34 / 85%));
+  color: #c4ccdc;
+}
+
+.inbox-ai-analysis-heading,
+.inbox-ai-tags {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.inbox-ai-analysis-heading {
+  justify-content: space-between;
+  margin-bottom: 9px;
+}
+
+.inbox-ai-analysis-heading > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #c9d0ff;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.inbox-ai-tags span {
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: #2b3245;
+  color: #aeb8ce;
+  font-size: 9px;
+  text-transform: capitalize;
+}
+
+.inbox-ai-tags .inbox-ai-priority.high {
+  background: rgb(153 57 67 / 24%);
+  color: #ff9ba5;
+}
+
+.inbox-ai-tags .inbox-ai-priority.medium {
+  background: rgb(173 128 47 / 20%);
+  color: #eacb8d;
+}
+
+.inbox-ai-tags .inbox-ai-priority.low {
+  color: #a6d6bb;
+}
+
+.inbox-ai-tags .inbox-ai-actionable {
+  background: rgb(85 103 185 / 22%);
+  color: #c2cbff;
+}
+
+.inbox-ai-summary {
+  margin: 0;
+  color: #d1d7e5;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.inbox-ai-section {
+  margin-top: 12px;
+}
+
+.inbox-ai-section > strong,
+.inbox-ai-next-step strong {
+  color: #e3e8f5;
+  font-size: 10px;
+}
+
+.inbox-ai-section ul {
+  margin: 6px 0 0;
+  padding-left: 17px;
+  color: #aeb8ca;
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.inbox-ai-section li span {
+  color: #8f9ab2;
+}
+
+.inbox-ai-next-step {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid #30374b;
+  color: #bfc8db;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+@media (max-width: 700px) {
+  .inbox-message-row {
+    flex-wrap: wrap;
+    gap: 9px;
+    padding: 13px 12px;
+  }
+
+  .inbox-message-main {
+    flex-basis: calc(100% - 24px);
+  }
+
+  .inbox-ai-button {
+    margin-left: 18px;
+  }
+
+  .inbox-ai-analysis {
+    margin: 0 10px 12px;
+    padding: 12px;
+  }
+
+  .inbox-ai-analysis-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+.inbox-add-task-button {
+  display: inline-flex;
+  align-items: center;
+  margin: 4px 0 0 8px;
+  padding: 3px 7px;
+  border: 1px solid #3a4560;
+  border-radius: 6px;
+  background: rgb(94 112 171 / 12%);
+  color: #c4d0ff;
+  font: inherit;
+  font-size: 10px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.inbox-add-task-button:hover:not(:disabled) {
+  border-color: #6577b8;
+  background: rgb(94 112 171 / 24%);
+}
+
+.inbox-add-task-button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+
+/* Telegram assistant settings */
+.telegram-settings-page { max-width: 980px; }
+.telegram-connect-card, .telegram-help-card { margin-bottom: 20px; padding: 24px; }
+.telegram-card-heading { display: flex; align-items: center; gap: 14px; }
+.telegram-icon { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 13px; background: var(--accent-bg); color: var(--accent); }
+.telegram-card-heading h2, .telegram-help-card h2 { margin: 0 0 5px; font-size: 17px; }
+.telegram-card-heading p { margin: 0; font-size: 12px; }
+.telegram-status { margin-left: auto; border: 1px solid var(--border); border-radius: 999px; padding: 7px 11px; color: var(--muted); font-size: 11px; white-space: nowrap; }
+.telegram-status.is-linked { color: #7dd3a7; border-color: #285b43; background: #10271d; }
+.telegram-security-note { display: flex; gap: 12px; align-items: flex-start; margin: 22px 0; padding: 14px; border: 1px solid var(--border); border-radius: 11px; color: #aab3c5; background: #0d1017; }
+.telegram-security-note svg { flex: 0 0 auto; color: #7dd3a7; margin-top: 1px; }
+.telegram-security-note p { margin: 0; font-size: 12px; line-height: 1.6; }
+.telegram-connect-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.telegram-connect-actions > p { flex-basis: 100%; margin: 0; font-size: 12px; }
+.telegram-open-link, .telegram-secondary-button, .telegram-danger-button { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--border); border-radius: 9px; padding: 10px 13px; color: #dce2ee; background: #151a24; font-size: 12px; text-decoration: none; cursor: pointer; }
+.telegram-secondary-button { margin-right: 8px; }
+.telegram-danger-button { color: #f3a4a4; border-color: #553333; }
+.telegram-connected-state > p { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.telegram-connected-state > p:first-child svg { color: #7dd3a7; }
+.telegram-connected-state .muted { color: var(--muted); font-size: 12px; }
+.telegram-notice, .telegram-error { margin: 16px 0 0; font-size: 12px; color: #7dd3a7; }
+.telegram-error { color: #f3a4a4; }
+.telegram-command-list { margin: 18px 0; }
+.telegram-command-list p { display: flex; gap: 18px; margin: 0; padding: 11px 0; border-bottom: 1px solid var(--border); font-size: 12px; }
+.telegram-command-list code { width: 90px; color: #c4b5fd; }
+.telegram-command-list span { color: var(--muted); }
+.telegram-help-card > .muted { font-size: 12px; line-height: 1.7; }
+@media (max-width: 600px) { .telegram-connect-card, .telegram-help-card { padding: 18px; } .telegram-card-heading { flex-wrap: wrap; } .telegram-status { margin-left: 0; } }

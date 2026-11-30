@@ -15,7 +15,7 @@ export async function GET() {
     const { data, error } = await admin
       .from("gmail_messages")
       .select(
-        "id, gmail_message_id, thread_id, from_name, from_email, to_email, subject, snippet, received_at, is_unread, is_important"
+        "id, gmail_message_id, thread_id, from_name, from_email, to_email, subject, snippet, received_at, is_unread, is_important, ai_analysis, ai_analyzed_at"
       )
       .eq("user_id", user.id)
       .order("received_at", { ascending: false })

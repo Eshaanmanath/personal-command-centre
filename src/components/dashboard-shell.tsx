@@ -74,7 +74,7 @@ export default function DashboardShell({
         </nav>
 
         <div className="sidebar-bottom">
-          <Link href="/dashboard/settings" className="nav-link">
+          <Link href="/dashboard/telegram" className={`nav-link ${pathname.startsWith("/dashboard/telegram") ? "active" : ""}`}>
             <Settings size={18} />
             <span>Settings</span>
           </Link>

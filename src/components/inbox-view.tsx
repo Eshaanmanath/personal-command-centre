@@ -11,6 +11,7 @@ import {
   RefreshCw,
   Search,
   ShieldCheck,
+  Sparkles,
   Star,
   Unplug,
 } from "lucide-react";
@@ -36,6 +37,18 @@ type GmailMessage = {
   received_at: string;
   is_unread: boolean;
   is_important: boolean;
+  ai_analysis: EmailAnalysis | null;
+  ai_analyzed_at: string | null;
+};
+
+type EmailAnalysis = {
+  summary: string;
+  category: string;
+  priority: "low" | "medium" | "high";
+  is_actionable: boolean;
+  action_items: Array<{ item: string; due_date: string; due_time: string; }>;
+  key_points: string[];
+  suggested_next_step: string;
 };
 
 const EMPTY_STATUS: GmailStatus = {
@@ -93,6 +106,9 @@ export default function InboxView() {
   const [search, setSearch] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [analyzingId, setAnalyzingId] = useState<string | null>(null);
+  const [analysisError, setAnalysisError] = useState("");
+  const [addingTaskKey, setAddingTaskKey] = useState<string | null>(null);
 
   const loadInbox = useCallback(async () => {
     setLoading(true);
@@ -124,7 +140,9 @@ export default function InboxView() {
         throw new Error(messagesResult.error ?? "Couldn't load your emails.");
       }
 
-      setMessages((messagesResult.messages ?? []) as GmailMessage[]);
+      const loadedMessages = (messagesResult.messages ?? []) as GmailMessage[];
+      setMessages(loadedMessages);
+      return loadedMessages;
     } catch (caughtError) {
       setError(
         caughtError instanceof Error
@@ -167,10 +185,37 @@ export default function InboxView() {
       }
 
       const description = result.mode === "full" ? "Initial sync complete" : "Gmail synced";
-      setNotice(
-        `${description}. ${result.syncedCount} inbox message${result.syncedCount === 1 ? "" : "s"} refreshed.`
-      );
-      await loadInbox();
+      const loaded = await loadInbox();
+      const pendingUnread = (loaded ?? []).filter((message) => message.is_unread && !message.ai_analysis);
+      const batch = pendingUnread.slice(0, 5);
+      let analyzedCount = 0;
+      let failedCount = 0;
+
+      // Analyze a small batch per sync to keep Gemini usage and request duration bounded.
+      for (const message of batch) {
+        try {
+          const analysisResponse = await fetch("/api/gmail/analyze", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ messageId: message.id, force: false }),
+          });
+          const analysisResult = await analysisResponse.json();
+          if (!analysisResponse.ok) throw new Error(analysisResult.error ?? "Analysis failed");
+          setMessages((current) => current.map((item) => item.id === message.id
+            ? { ...item, ai_analysis: analysisResult.analysis, ai_analyzed_at: analysisResult.analyzedAt ?? item.ai_analyzed_at }
+            : item));
+          analyzedCount += 1;
+        } catch {
+          failedCount += 1;
+        }
+      }
+
+      const remaining = Math.max(0, pendingUnread.length - batch.length);
+      const parts = [`${description}. ${result.syncedCount} inbox message${result.syncedCount === 1 ? "" : "s"} refreshed.`];
+      if (analyzedCount) parts.push(`${analyzedCount} unread email${analyzedCount === 1 ? "" : "s"} analyzed automatically.`);
+      if (remaining) parts.push(`${remaining} unread email${remaining === 1 ? "" : "s"} still need analysis; sync again to continue.`);
+      if (failedCount) parts.push(`${failedCount} email analysis${failedCount === 1 ? "" : "es"} failed; you can retry with AI analyze.`);
+      setNotice(parts.join(" "));
     } catch (caughtError) {
       setError(
         caughtError instanceof Error ? caughtError.message : "Gmail sync failed."
@@ -179,6 +224,92 @@ export default function InboxView() {
       setSyncing(false);
     }
   }
+
+  async function analyzeEmail(message: GmailMessage) {
+    setAnalyzingId(message.id);
+    setAnalysisError("");
+    setError("");
+    try {
+      const response = await fetch("/api/gmail/analyze", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          messageId: message.id,
+          force: Boolean(message.ai_analysis),
+        }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error ?? "Email analysis failed.");
+      setMessages((current) => current.map((item) =>
+        item.id === message.id
+          ? { ...item, ai_analysis: result.analysis, ai_analyzed_at: result.analyzedAt ?? item.ai_analyzed_at }
+          : item
+      ));
+    } catch (caughtError) {
+      setAnalysisError(caughtError instanceof Error ? caughtError.message : "Email analysis failed.");
+    } finally {
+      setAnalyzingId(null);
+    }
+  }
+
+  async function addEmailTask(
+  message: GmailMessage,
+  title: string,
+  key: string,
+  dueDate?: string,
+  dueTime?: string
+) {
+  setAddingTaskKey(key);
+  setAnalysisError("");
+  setNotice("");
+
+  try {
+    let dueAt: string | null = null;
+
+    if (dueDate && /^\d{4}-\d{2}-\d{2}$/.test(dueDate)) {
+      const timeToUse =
+        dueTime && /^\d{2}:\d{2}$/.test(dueTime)
+          ? `${dueTime}:00`
+          : "23:59:00";
+
+      dueAt = new Date(`${dueDate}T${timeToUse}`).toISOString();
+    }
+
+    const response = await fetch("/api/tasks", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        title,
+        description: `From email: ${message.subject}\nSender: ${
+          message.from_name || message.from_email
+        }\nGmail message ID: ${message.gmail_message_id}`,
+        priority:
+          message.ai_analysis?.priority === "high"
+            ? "high"
+            : message.ai_analysis?.priority === "low"
+              ? "low"
+              : "medium",
+        due_at: dueAt,
+      }),
+    });
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.error ?? "Couldn't add task.");
+    }
+
+    setNotice(`Task added: ${title}`);
+  } catch (caughtError) {
+    setAnalysisError(
+      caughtError instanceof Error
+        ? caughtError.message
+        : "Couldn't add task."
+    );
+  } finally {
+    setAddingTaskKey(null);
+  }
+}
 
   async function disconnectGmail() {
     const confirmed = window.confirm(
@@ -303,6 +434,12 @@ export default function InboxView() {
             </div>
           </section>
 
+          {analysisError && (
+            <div className="inbox-alert inbox-alert-error" role="alert">
+              <AlertCircle size={17} /><span>{analysisError}</span>
+            </div>
+          )}
+          <p className="inbox-ai-privacy-note"><ShieldCheck size={14} /> Email body is sent to Gemini when you click AI analyze or when sync automatically analyzes new unread emails. Free-tier Gemini API content may be used to improve Google products; check your API tier's data terms.</p>
           <section className="inbox-list-card">
             <div className="inbox-list-toolbar">
               <div>
@@ -344,35 +481,101 @@ export default function InboxView() {
             ) : (
               <div className="inbox-message-list">
                 {filteredMessages.map((message) => (
-                  <a
-                    className={`inbox-message-row ${message.is_unread ? "unread" : ""}`}
-                    href={`https://mail.google.com/mail/u/0/#all/${encodeURIComponent(message.gmail_message_id)}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    key={message.gmail_message_id}
-                  >
-                    <div className="inbox-message-unread-dot">
-                      {message.is_unread ? <span /> : null}
-                    </div>
-                    <div className="inbox-message-main">
-                      <div className="inbox-message-topline">
-                        <strong className="inbox-message-sender">
-                          {message.from_name || message.from_email || "Unknown sender"}
-                        </strong>
-                        <time dateTime={message.received_at}>
-                          {formatMessageDate(message.received_at)}
-                        </time>
+                  <div className="inbox-message-item" key={message.gmail_message_id}>
+                    <div className={`inbox-message-row ${message.is_unread ? "unread" : ""}`}>
+                      <div className="inbox-message-unread-dot">
+                        {message.is_unread ? <span /> : null}
                       </div>
-                      <div className="inbox-message-subject-line">
-                        <span className="inbox-message-subject">{message.subject}</span>
-                        {message.is_important && (
-                          <span className="inbox-important-tag"><Star size={11} fill="currentColor" /> Important</span>
+                      <div className="inbox-message-main">
+                        <div className="inbox-message-topline">
+                          <strong className="inbox-message-sender">
+                            {message.from_name || message.from_email || "Unknown sender"}
+                          </strong>
+                          <time dateTime={message.received_at}>
+                            {formatMessageDate(message.received_at)}
+                          </time>
+                        </div>
+                        <div className="inbox-message-subject-line">
+                          <span className="inbox-message-subject">{message.subject}</span>
+                          {message.is_important && (
+                            <span className="inbox-important-tag"><Star size={11} fill="currentColor" /> Important</span>
+                          )}
+                        </div>
+                        <p className="inbox-message-snippet">{message.snippet || "No preview available."}</p>
+                      </div>
+                      <button
+                        type="button"
+                        className="inbox-ai-button"
+                        onClick={() => void analyzeEmail(message)}
+                        disabled={analyzingId !== null}
+                        title={message.ai_analysis ? "Refresh Gemini analysis" : "Analyze with Gemini"}
+                      >
+                        {analyzingId === message.id ? <Loader2 size={14} className="inbox-spin" /> : <Sparkles size={14} />}
+                        {analyzingId === message.id ? "Analyzing…" : message.ai_analysis ? "Re-analyze" : "AI analyze"}
+                      </button>
+                      <a
+                        className="inbox-open-email"
+                        href={`https://mail.google.com/mail/u/0/#all/${encodeURIComponent(message.gmail_message_id)}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        aria-label="Open email in Gmail"
+                      >
+                        <ExternalLink size={15} />
+                      </a>
+                    </div>
+                    {message.ai_analysis && (
+                      <div className="inbox-ai-analysis">
+                        <div className="inbox-ai-analysis-heading">
+                          <span><Sparkles size={14} /> Gemini insight</span>
+                          <div className="inbox-ai-tags">
+                            <span className={`inbox-ai-priority ${message.ai_analysis.priority}`}>{message.ai_analysis.priority} priority</span>
+                            <span className="inbox-ai-category">{message.ai_analysis.category}</span>
+                            {message.ai_analysis.is_actionable && <span className="inbox-ai-actionable">Action needed</span>}
+                          </div>
+                        </div>
+                        <p className="inbox-ai-summary">{message.ai_analysis.summary}</p>
+                        {message.ai_analysis.action_items.length > 0 && (
+                          <div className="inbox-ai-section">
+                            <strong>Action items</strong>
+                            <ul>
+                              {message.ai_analysis.action_items.map((action, index) => (
+                                <li key={`${message.id}-action-${index}`}>
+                                  {action.item}{action.due_date ? <span> · Due: {action.due_date} {action.due_time ? ` at ${action.due_time}` : ""}</span> : null}
+                                  <button
+                                    type="button"
+                                    className="inbox-add-task-button"
+                                    onClick={() => void addEmailTask(message, action.item, `${message.id}-action-${index}`, action.due_date, action.due_time)}
+                                    disabled={addingTaskKey !== null}
+                                  >
+                                    {addingTaskKey === `${message.id}-action-${index}` ? "Adding…" : "+ Add task"}
+                                  </button>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                        {message.ai_analysis.key_points.length > 0 && (
+                          <div className="inbox-ai-section">
+                            <strong>Key points</strong>
+                            <ul>{message.ai_analysis.key_points.map((point, index) => <li key={`${message.id}-point-${index}`}>{point}</li>)}</ul>
+                          </div>
+                        )}
+                        {message.ai_analysis.suggested_next_step && (
+                          <div className="inbox-ai-next-step">
+                            <strong>Suggested next step:</strong> {message.ai_analysis.suggested_next_step}
+                            <button
+                              type="button"
+                              className="inbox-add-task-button"
+                              onClick={() => void addEmailTask(message, message.ai_analysis!.suggested_next_step, `${message.id}-next-step`)}
+                              disabled={addingTaskKey !== null}
+                            >
+                              {addingTaskKey === `${message.id}-next-step` ? "Adding…" : "+ Add task"}
+                            </button>
+                          </div>
                         )}
                       </div>
-                      <p className="inbox-message-snippet">{message.snippet || "No preview available."}</p>
-                    </div>
-                    <ExternalLink size={15} className="inbox-message-open-icon" />
-                  </a>
+                    )}
+                  </div>
                 ))}
               </div>
             )}
