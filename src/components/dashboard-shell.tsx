@@ -103,7 +103,13 @@ export default function DashboardShell({
           <div>
             <span className="topbar-label">YOUR SPACE</span>
             <span className="topbar-divider">/</span>
-            <span className="topbar-current">Overview</span>
+            <span className="topbar-current">
+              {navigation.find(({ href }) =>
+                href === "/dashboard"
+                  ? pathname === href
+                  : pathname === href || pathname.startsWith(`${href}/`)
+              )?.label ?? "Workspace"}
+            </span>
           </div>
 
           <div className="status-pill">

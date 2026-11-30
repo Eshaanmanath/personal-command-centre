@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import OverviewClockWeather from "@/components/overview-clock-weather";
+import { createAdminClient, isAdminConfigured } from "@/lib/supabase/admin";
 import {
   CheckSquare,
   CalendarDays,
@@ -74,6 +75,37 @@ export default async function DashboardPage() {
 
   const taskList = tasks ?? [];
 
+  let gmailConnection: { google_email: string; last_synced_at: string | null } | null = null;
+  let unreadEmailCount: number | null = null;
+
+  // Gmail is optional until its server credentials and database migration are set up.
+  if (isAdminConfigured()) {
+    const admin = createAdminClient();
+    const { data, error: gmailConnectionError } = await admin
+      .from("gmail_connections")
+      .select("google_email, last_synced_at")
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+    if (gmailConnectionError) {
+      throw new Error("Unable to load Gmail connection status. Check the Gmail database migration.");
+    }
+    gmailConnection = data;
+
+    if (gmailConnection) {
+      const { count, error: unreadError } = await admin
+        .from("gmail_messages")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", user.id)
+        .eq("is_unread", true);
+
+      if (unreadError) {
+        throw new Error("Unable to load unread email statistics.");
+      }
+      unreadEmailCount = count ?? 0;
+    }
+  }
+
   const openTasks = taskList.filter(
     (task) => task.status === "todo" || task.status === "in_progress"
   ).length;
@@ -118,8 +150,8 @@ export default async function DashboardPage() {
     },
     {
       label: "Unread emails",
-      value: "—",
-      note: "Gmail · Manual sync",
+      value: unreadEmailCount === null ? "—" : unreadEmailCount,
+      note: gmailConnection?.google_email ?? "Connect Gmail to track unread",
       icon: Mail,
     },
   ];
