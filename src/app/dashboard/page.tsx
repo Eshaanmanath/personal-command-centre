@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import OverviewClockWeather from "@/components/overview-clock-weather";
+import BriefingPanel from "@/components/briefing-panel";
 import { createAdminClient, isAdminConfigured } from "@/lib/supabase/admin";
 import {
   CheckSquare,
@@ -193,22 +194,9 @@ export default async function DashboardPage() {
             <h2>Your day, at a glance</h2>
           </div>
 
-          <span className="briefing-tag">AI · Gemini</span>
         </div>
 
-        <div className="briefing-placeholder">
-          <div className="briefing-icon">
-            <Clock3 size={20} />
-          </div>
-
-          <div>
-            <strong>Your briefing will appear here</strong>
-            <p>
-              Your daily AI briefing is scheduled for 8:00 AM IST.
-              It will summarize tasks, deadlines, and synced email.
-            </p>
-          </div>
-        </div>
+        <BriefingPanel />
       </section>
 
       <section className="bottom-grid">

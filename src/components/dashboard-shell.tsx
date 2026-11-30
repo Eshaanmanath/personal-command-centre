@@ -7,7 +7,6 @@ import {
   CheckSquare,
   CalendarDays,
   Mail,
-  StickyNote,
   Settings,
   LogOut,
   Command,
@@ -20,8 +19,7 @@ const navigation = [
   { label: "Tasks", href: "/dashboard/tasks", icon: CheckSquare },
   { label: "Calendar", href: "/dashboard/calendar", icon: CalendarDays },
   { label: "Inbox", href: "/dashboard/inbox", icon: Mail },
-  { label: "Notes", href: "/dashboard/notes", icon: StickyNote },
-  { label: "Projects", href: "/dashboard/projects", icon: FolderKanban}
+  { label: "Projects", href: "/dashboard/projects", icon: FolderKanban },
 ];
 
 export default function DashboardShell({

@@ -3,6 +3,7 @@ import { createHash, timingSafeEqual } from "crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { answerTelegramCallback, formatIndiaDateTime, getIndiaDayRange, sendTelegramMessage } from "@/lib/telegram/bot";
 import { parseTelegramTask, toDueAt, type ParsedTelegramTask } from "@/lib/telegram/parse-task";
+import { getIndiaClock, getIndiaTomorrowDate, getDueAtForIndiaDate } from "@/lib/briefing/time";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -202,6 +203,81 @@ async function handleCallback(callback: TelegramCallbackQuery) {
     return;
   }
 
+  if (data.startsWith("keep:")) {
+    await answerTelegramCallback(callbackId, "Okay — keeping the current due dates.");
+    return;
+  }
+
+  const moveAllMatch = data.match(/^moveall:(\d{4}-\d{2}-\d{2})$/);
+  if (moveAllMatch) {
+    const targetDay = moveAllMatch[1];
+    const today = getIndiaDayRange().day;
+    if (targetDay !== getIndiaTomorrowDate() && targetDay !== today) {
+      await answerTelegramCallback(callbackId, "That move option has expired. Run the evening review again.");
+      return;
+    }
+    const range = getIndiaDayRange();
+    const { data: pending, error: pendingError } = await createAdminClient()
+      .from("tasks")
+      .select("id, due_at")
+      .eq("user_id", account.user_id)
+      .in("status", ["todo", "in_progress"])
+      .not("due_at", "is", null)
+      .lt("due_at", range.end)
+      .limit(100);
+    if (pendingError) throw pendingError;
+    let moved = 0;
+    for (const task of pending ?? []) {
+      const dueAt = getDueAtForIndiaDate(targetDay, getIndiaClock(task.due_at));
+      const { data: updated, error: updateError } = await createAdminClient()
+        .from("tasks")
+        .update({ due_at: dueAt, telegram_reminder_sent_at: null })
+        .eq("id", task.id)
+        .eq("user_id", account.user_id)
+        .in("status", ["todo", "in_progress"])
+        .select("id")
+        .maybeSingle();
+      if (updateError) throw updateError;
+      if (updated) moved += 1;
+    }
+    await answerTelegramCallback(callbackId, `Moved ${moved} task${moved === 1 ? "" : "s"} to tomorrow.`);
+    await sendTelegramMessage(chatId, `↪ Moved ${moved} pending task${moved === 1 ? "" : "s"} to tomorrow.`);
+    return;
+  }
+
+  const moveMatch = data.match(/^move:([0-9a-f-]{36}):(\d{4}-\d{2}-\d{2})$/i);
+  if (moveMatch) {
+    const [, taskId, targetDay] = moveMatch;
+    const today = getIndiaDayRange().day;
+    if (targetDay !== getIndiaTomorrowDate() && targetDay !== today) {
+      await answerTelegramCallback(callbackId, "That move option has expired. Run the evening review again.");
+      return;
+    }
+    const admin = createAdminClient();
+    const { data: task, error } = await admin
+      .from("tasks")
+      .select("id, title, due_at")
+      .eq("id", taskId)
+      .eq("user_id", account.user_id)
+      .in("status", ["todo", "in_progress"])
+      .not("due_at", "is", null)
+      .maybeSingle();
+    if (error) throw error;
+    if (!task || !(task.due_at < getIndiaDayRange().end)) {
+      await answerTelegramCallback(callbackId, "Task was not found or is no longer pending today.");
+      return;
+    }
+    const { error: updateError } = await admin
+      .from("tasks")
+      .update({ due_at: getDueAtForIndiaDate(targetDay, getIndiaClock(task.due_at)), telegram_reminder_sent_at: null })
+      .eq("id", task.id)
+      .eq("user_id", account.user_id);
+    if (updateError) throw updateError;
+    await answerTelegramCallback(callbackId, "Moved to tomorrow.");
+    await sendTelegramMessage(chatId, `↪ Moved to tomorrow: ${task.title}`);
+    return;
+  }
+
   if (data.startsWith("done:")) {
     const taskId = data.slice(5);
     if (!/^[0-9a-f-]{36}$/i.test(taskId)) {
@@ -211,7 +287,7 @@ async function handleCallback(callback: TelegramCallbackQuery) {
     const admin = createAdminClient();
     const { data: task, error } = await admin
       .from("tasks")
-      .update({ status: "done" })
+      .update({ status: "done", completed_at: new Date().toISOString() })
       .eq("id", taskId)
       .eq("user_id", account.user_id)
       .in("status", ["todo", "in_progress"])

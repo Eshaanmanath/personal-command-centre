@@ -2181,3 +2181,117 @@ input {
 .telegram-command-list span { color: var(--muted); }
 .telegram-help-card > .muted { font-size: 12px; line-height: 1.7; }
 @media (max-width: 600px) { .telegram-connect-card, .telegram-help-card { padding: 18px; } .telegram-card-heading { flex-wrap: wrap; } .telegram-status { margin-left: 0; } }
+
+/* M6 daily briefing and embedded Google Calendar */
+.briefing-body {
+  margin-top: 22px;
+}
+
+.briefing-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.briefing-actions .briefing-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.briefing-refresh,
+.calendar-open-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 9px 12px;
+  background: var(--panel);
+  color: var(--text);
+  font-size: 12px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.briefing-refresh:disabled {
+  opacity: .6;
+  cursor: wait;
+}
+
+.briefing-content {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #0d1017;
+  padding: 18px 20px;
+}
+
+.briefing-generated {
+  color: var(--muted);
+  font-size: 11px;
+  margin: 0 0 12px;
+}
+
+.briefing-text {
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.calendar-embed-card {
+  overflow: hidden;
+  padding: 0;
+  min-height: 650px;
+}
+
+.google-calendar-frame {
+  display: block;
+  width: 100%;
+  height: min(78vh, 900px);
+  min-height: 650px;
+  border: 0;
+  background: #fff;
+}
+
+.calendar-setup-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  min-height: 480px;
+  max-width: 620px;
+  margin: 0 auto;
+  padding: 36px;
+  color: var(--muted);
+  gap: 12px;
+}
+
+.calendar-setup-empty h2 {
+  margin: 4px 0;
+  color: var(--text);
+  font-size: 18px;
+}
+
+.calendar-setup-empty p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.calendar-setup-empty code {
+  color: var(--accent);
+}
+
+@media (max-width: 700px) {
+  .briefing-content { padding: 14px; }
+  .calendar-embed-card { min-height: 520px; }
+  .google-calendar-frame { height: 70vh; min-height: 520px; }
+}

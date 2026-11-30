@@ -64,9 +64,18 @@ export async function PATCH(
     }
   }
 
+  const updateData = {
+    ...parsed.data,
+    ...(parsed.data.status === "done"
+      ? { completed_at: new Date().toISOString() }
+      : parsed.data.status
+        ? { completed_at: null }
+        : {}),
+  };
+
   const { data, error } = await supabase
     .from("tasks")
-    .update(parsed.data)
+    .update(updateData)
     .eq("id", id)
     .eq("user_id", user.id)
     .select()

@@ -1,5 +1,5 @@
 export const GMAIL_READONLY_SCOPE =
-  "https://www.googleapis.com/auth/gmail.readonly";
+  "https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/calendar.events.readonly";
 
 export type GoogleTokenResponse = {
   access_token: string;
