@@ -7,6 +7,7 @@ type OpenMeteoResponse = {
     relative_humidity_2m?: number;
     weather_code?: number;
     wind_speed_10m?: number;
+    is_day?: number;
   };
   daily?: {
     temperature_2m_max?: number[];
@@ -50,7 +51,7 @@ export async function GET(request: NextRequest) {
     latitude: String(latitude),
     longitude: String(longitude),
     current:
-      "temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m",
+      "temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,is_day",
     daily: "temperature_2m_max,temperature_2m_min",
     timezone: "auto",
     forecast_days: "1",
@@ -99,6 +100,7 @@ export async function GET(request: NextRequest) {
       humidity: current.relative_humidity_2m,
       wind: current.wind_speed_10m,
       code: current.weather_code,
+      isDay: current.is_day === 0 ? 0 : 1,
       high,
       low,
     });

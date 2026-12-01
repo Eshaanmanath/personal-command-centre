@@ -63,7 +63,6 @@ export default function TelegramSettingsPage() {
     <div className="dashboard-page telegram-settings-page">
       <section className="page-heading">
         <div>
-          <p className="eyebrow">PERSONAL ASSISTANT</p>
           <h1>Telegram</h1>
           <p className="muted">Capture tasks and receive daily morning and evening briefings in Telegram.</p>
         </div>

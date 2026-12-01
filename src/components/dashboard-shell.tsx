@@ -9,7 +9,6 @@ import {
   Mail,
   Settings,
   LogOut,
-  Command,
   FolderKanban,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -37,87 +36,57 @@ export default function DashboardShell({
     router.refresh();
   }
 
+  const isActive = (href: string) =>
+    href === "/dashboard"
+      ? pathname === href
+      : pathname === href || pathname.startsWith(`${href}/`);
+
   return (
     <div className="app-shell">
-      <aside className="sidebar">
-        <div className="sidebar-brand">
-          <div className="brand-mark">
-            <Command size={18} />
-          </div>
-          <div>
-            <strong>Command Centre</strong>
-            <span>Personal workspace</span>
-          </div>
+      <main className="main-area">
+        <div className="page-content">{children}</div>
+      </main>
+
+      <nav className="dock" aria-label="Main">
+        <div className="dock-group">
+          {navigation.map(({ label, href, icon: Icon }) => (
+            <Link
+              key={href}
+              href={href}
+              className={`dock-item ${isActive(href) ? "active" : ""}`}
+              aria-label={label}
+              aria-current={isActive(href) ? "page" : undefined}
+            >
+              <Icon size={22} strokeWidth={1.8} />
+              <span className="dock-label">{label}</span>
+            </Link>
+          ))}
         </div>
 
-        <div className="nav-section-label">WORKSPACE</div>
+        <span className="dock-divider" aria-hidden="true" />
 
-        <nav className="sidebar-nav">
-          {navigation.map(({ label, href, icon: Icon }) => {
-            const active =
-              pathname === href ||
-              (href !== "/dashboard" && pathname.startsWith(href));
-
-            return (
-              <Link
-                key={href}
-                href={href}
-                className={`nav-link ${active ? "active" : ""}`}
-              >
-                <Icon size={18} />
-                <span>{label}</span>
-              </Link>
-            );
-          })}
-        </nav>
-
-        <div className="sidebar-bottom">
-          <Link href="/dashboard/telegram" className={`nav-link ${pathname.startsWith("/dashboard/telegram") ? "active" : ""}`}>
-            <Settings size={18} />
-            <span>Settings</span>
+        <div className="dock-group">
+          <Link
+            href="/dashboard/telegram"
+            className={`dock-item ${isActive("/dashboard/telegram") ? "active" : ""}`}
+            aria-label="Settings"
+            aria-current={isActive("/dashboard/telegram") ? "page" : undefined}
+          >
+            <Settings size={22} strokeWidth={1.8} />
+            <span className="dock-label">Settings</span>
           </Link>
 
           <button
             type="button"
-            className="nav-link sign-out"
+            className="dock-item"
             onClick={handleSignOut}
+            aria-label="Sign out"
           >
-            <LogOut size={18} />
-            <span>Sign out</span>
+            <LogOut size={22} strokeWidth={1.8} />
+            <span className="dock-label">Sign out</span>
           </button>
-
-          <div className="sidebar-user">
-            <div className="avatar">E</div>
-            <div>
-              <strong>Personal</strong>
-              <span>Owner account</span>
-            </div>
-          </div>
         </div>
-      </aside>
-
-      <main className="main-area">
-        <header className="topbar">
-          <div>
-            <span className="topbar-label">YOUR SPACE</span>
-            <span className="topbar-divider">/</span>
-            <span className="topbar-current">
-              {navigation.find(({ href }) =>
-                href === "/dashboard"
-                  ? pathname === href
-                  : pathname === href || pathname.startsWith(`${href}/`)
-              )?.label ?? "Workspace"}
-            </span>
-          </div>
-
-          <div className="status-pill">
-            <span className="status-dot" />
-            All systems ready
-          </div>
-        </header>
-
-        <div className="page-content">{children}</div>
-      </main>
+      </nav>
     </div>
   );
 }

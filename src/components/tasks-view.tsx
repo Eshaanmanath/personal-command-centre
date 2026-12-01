@@ -284,7 +284,6 @@ export default function TasksView() {
     <div className="tasks-page">
       <div className="page-heading">
         <div>
-          <p className="eyebrow">TASK MANAGEMENT</p>
           <h1>Tasks</h1>
           <p className="muted">Capture it now. Get it done later.</p>
         </div>
@@ -495,7 +494,7 @@ export default function TasksView() {
                       style={{
                         borderColor:
                           projects.find((project) => project.id === task.project_id)?.color ??
-                          "#6366f1",
+                          "#d8cbb3",
                       }}
                     >
                       {projects.find((project) => project.id === task.project_id)?.name ??

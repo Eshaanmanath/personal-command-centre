@@ -1,13 +1,10 @@
 import { createClient } from "@/lib/supabase/server";
 import OverviewClockWeather from "@/components/overview-clock-weather";
+import HeroGreeting from "@/components/hero-greeting";
+import { getGreeting } from "@/lib/greeting";
 import BriefingPanel from "@/components/briefing-panel";
 import { createAdminClient, isAdminConfigured } from "@/lib/supabase/admin";
-import {
-  CheckSquare,
-  CalendarDays,
-  Mail,
-  Clock3,
-} from "lucide-react";
+import Link from "next/link";
 
 function getIndiaDateParts(date: Date) {
   const parts = new Intl.DateTimeFormat("en-GB", {
@@ -25,21 +22,6 @@ function getIndiaDateParts(date: Date) {
     month: get("month"),
     day: get("day"),
   };
-}
-
-function getGreeting(date: Date) {
-  const hour = Number(
-    new Intl.DateTimeFormat("en-GB", {
-      timeZone: "Asia/Kolkata",
-      hour: "2-digit",
-      hourCycle: "h23",
-    })
-      .format(date)
-  );
-
-  if (hour < 12) return "Good morning.";
-  if (hour < 17) return "Good afternoon.";
-  return "Good evening.";
 }
 
 export default async function DashboardPage() {
@@ -125,106 +107,37 @@ export default async function DashboardPage() {
     return new Date(task.due_at) >= tomorrowStart;
   }).length;
 
-  const dateLabel = new Intl.DateTimeFormat("en-IN", {
-    timeZone: "Asia/Kolkata",
-    dateStyle: "long",
-  }).format(now);
-
   const stats = [
-    {
-      label: "Open tasks",
-      value: openTasks,
-      note: "Tasks to complete",
-      icon: CheckSquare,
-    },
-    {
-      label: "Due today",
-      value: dueToday,
-      note: "Today's deadlines",
-      icon: Clock3,
-    },
-    {
-      label: "Upcoming",
-      value: upcoming,
-      note: "Future deadlines",
-      icon: CalendarDays,
-    },
+    { label: "Open tasks", value: openTasks, note: "Still to do", tone: "rose", href: "/dashboard/tasks" },
+    { label: "Due today", value: dueToday, note: "Deadlines today", tone: "butter", href: "/dashboard/tasks" },
+    { label: "Upcoming", value: upcoming, note: "Future deadlines", tone: "lavender", href: "/dashboard/calendar" },
     {
       label: "Unread emails",
       value: unreadEmailCount === null ? "—" : unreadEmailCount,
       note: gmailConnection?.google_email ?? "Connect Gmail to track unread",
-      icon: Mail,
+      tone: "sage",
+      href: "/dashboard/inbox",
     },
   ];
 
   return (
     <div className="dashboard-page">
-      <section className="page-heading">
-        <div>
-          <p className="eyebrow">YOUR OVERVIEW</p>
-          <h1>{getGreeting(now)}</h1>
-          <p className="muted">
-            A clear view of what matters today.
-          </p>
-        </div>
-
-        <div className="date-chip">{dateLabel}</div>
+      <section className="home-hero">
+        <HeroGreeting initial={getGreeting(now)} />
+        <OverviewClockWeather />
       </section>
 
-      <OverviewClockWeather />
-
-      <section className="stats-grid">
-        {stats.map(({ label, value, note, icon: Icon }) => (
-          <article className="stat-card" key={label}>
-            <div className="stat-card-top">
-              <span>{label}</span>
-              <Icon size={18} />
-            </div>
-
-            <strong className="stat-value">{value}</strong>
-            <span className="stat-note">{note}</span>
-          </article>
+      <nav className="pulse" aria-label="Task and inbox summary">
+        {stats.map(({ label, value, note, tone, href }) => (
+          <Link className="pulse-item" data-tone={tone} href={href} key={label}>
+            <span className="pulse-label">{label}</span>
+            <strong className="pulse-value">{value}</strong>
+            <span className="pulse-note">{note}</span>
+          </Link>
         ))}
-      </section>
+      </nav>
 
-      <section className="briefing-card">
-        <div className="section-heading">
-          <div>
-            <p className="eyebrow">DAILY BRIEFING</p>
-            <h2>Your day, at a glance</h2>
-          </div>
-
-        </div>
-
-        <BriefingPanel />
-      </section>
-
-      <section className="bottom-grid">
-        <article className="content-card">
-          <div className="section-heading">
-            <h2>Today’s tasks</h2>
-            <span className="muted">{openTasks} open</span>
-          </div>
-
-          <p className="empty-state">
-            Your task list is connected. Open the Tasks section to manage
-            your tasks.
-          </p>
-        </article>
-
-        <article className="content-card">
-          <div className="section-heading">
-            <h2>Upcoming</h2>
-            <span className="muted">{upcoming} scheduled</span>
-          </div>
-
-          <p className="empty-state">
-            {upcoming === 0
-              ? "No future deadlines scheduled."
-              : `You have ${upcoming} task${upcoming === 1 ? "" : "s"} with future deadlines.`}
-          </p>
-        </article>
-      </section>
+      <BriefingPanel />
     </div>
   );
 }

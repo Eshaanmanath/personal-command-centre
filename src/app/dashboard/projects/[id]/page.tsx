@@ -419,8 +419,8 @@ export default function ProjectDetailPage() {
             <div
               className="project-detail-icon"
               style={{
-                color: project.color ?? "#6366f1",
-                backgroundColor: `${project.color ?? "#6366f1"}20`,
+                color: project.color ?? "#d8cbb3",
+                backgroundColor: `${project.color ?? "#d8cbb3"}20`,
               }}
             >
               <FolderKanban size={24} />

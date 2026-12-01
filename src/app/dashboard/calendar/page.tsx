@@ -10,7 +10,6 @@ export default function CalendarPage() {
     <div className="dashboard-page">
       <section className="page-heading">
         <div>
-          <p className="eyebrow">SCHEDULE</p>
           <h1>Calendar</h1>
           <p className="muted">Your Google Calendar, inside your Command Centre.</p>
         </div>

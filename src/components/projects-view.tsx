@@ -12,7 +12,7 @@ type Project = {
   created_at: string | null;
 };
 
-const projectColors = ["#6366f1", "#14b8a6", "#f59e0b", "#ec4899", "#8b5cf6", "#3b82f6"];
+const projectColors = ["#d8cbb3", "#f2c4d0", "#bcd5c3", "#cfc7ea", "#f0dcae", "#b9d2e6"];
 
 export default function ProjectsView() {
   const [projects, setProjects] = useState<Project[]>([]);
@@ -122,7 +122,7 @@ export default function ProjectsView() {
 
   return (
     <div className="projects-page">
-      <div className="page-heading"><div><p className="eyebrow">WORKSPACE</p><h1>Projects</h1>
+      <div className="page-heading"><div><h1>Projects</h1>
         <p className="muted">Keep related tasks and ideas together.</p></div></div>
 
       <form className="task-create-card" onSubmit={createProject}>
@@ -139,7 +139,7 @@ export default function ProjectsView() {
       : projects.length === 0 ? <div className="task-empty"><FolderKanban size={22} /><p>No projects yet. Create your first one above.</p></div>
       : <div className="projects-grid">{projects.map((project) => (
         <article className="project-card" key={project.id}>
-          <div className="project-card-accent" style={{ backgroundColor: project.color ?? "#6366f1" }} />
+          <div className="project-card-accent" style={{ backgroundColor: project.color ?? "#d8cbb3" }} />
           {editingId === project.id ? <form className="project-card-content project-edit-form" onSubmit={saveProject}>
             <input value={editName} onChange={(e) => setEditName(e.target.value)} maxLength={100} required aria-label="Project name" />
             <textarea value={editDescription} onChange={(e) => setEditDescription(e.target.value)} maxLength={500} placeholder="Description" aria-label="Project description" />
@@ -151,7 +151,7 @@ export default function ProjectsView() {
           </form> : <>
             <Link href={`/dashboard/projects/${project.id}`} className="project-card-link">
               <div className="project-card-content">
-                <div className="project-icon" style={{ color: project.color ?? "#6366f1", backgroundColor: `${project.color ?? "#6366f1"}20` }}><FolderKanban size={20} /></div>
+                <div className="project-icon" style={{ color: project.color ?? "#d8cbb3", backgroundColor: `${project.color ?? "#d8cbb3"}20` }}><FolderKanban size={20} /></div>
                 <h2>{project.name}</h2>
                 <p className="muted">{project.description || "No description"}</p>
               </div>

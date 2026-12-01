@@ -1,13 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import PixelWeather, { type WeatherScene } from "./pixel-weather";
 import {
   Cloud,
   CloudLightning,
   CloudRain,
   CloudSnow,
   CloudSun,
-  Clock3,
   Droplets,
   MapPin,
   RefreshCw,
@@ -24,6 +24,7 @@ type WeatherData = {
   code: number;
   high: number;
   low: number;
+  isDay?: number;
 };
 
 type WeatherLocation = {
@@ -92,32 +93,42 @@ function weatherDescription(code: number) {
   return "Current conditions";
 }
 
+function sceneFor(code: number): WeatherScene {
+  if (code === 0 || code === 1) return "sunny";
+  if (code === 2 || code === 3 || [45, 48].includes(code)) return "cloudy";
+  return "rainy";
+}
+
 function WeatherIcon({ code }: { code: number }) {
-  if (code === 0) return <Sun size={34} strokeWidth={1.7} />;
-  if ([1, 2].includes(code)) return <CloudSun size={34} strokeWidth={1.7} />;
+  if (code === 0) return <Sun size={18} strokeWidth={1.7} />;
+  if ([1, 2].includes(code)) return <CloudSun size={18} strokeWidth={1.7} />;
   if (code === 3 || [45, 48].includes(code)) {
-    return <Cloud size={34} strokeWidth={1.7} />;
+    return <Cloud size={18} strokeWidth={1.7} />;
   }
   if ([51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82].includes(code)) {
-    return <CloudRain size={34} strokeWidth={1.7} />;
+    return <CloudRain size={18} strokeWidth={1.7} />;
   }
   if ([71, 73, 75, 77, 85, 86].includes(code)) {
-    return <CloudSnow size={34} strokeWidth={1.7} />;
+    return <CloudSnow size={18} strokeWidth={1.7} />;
   }
   if ([95, 96, 99].includes(code)) {
-    return <CloudLightning size={34} strokeWidth={1.7} />;
+    return <CloudLightning size={18} strokeWidth={1.7} />;
   }
-  return <CloudSun size={34} strokeWidth={1.7} />;
+  return <CloudSun size={18} strokeWidth={1.7} />;
 }
 
 function formatClock(date: Date) {
-  return new Intl.DateTimeFormat("en-IN", {
-    hour: "2-digit",
+  const parts = new Intl.DateTimeFormat("en-IN", {
+    hour: "numeric",
     minute: "2-digit",
-    second: "2-digit",
-    hour12: false,
+    hour12: true,
     timeZone: "Asia/Kolkata",
-  }).format(date);
+  }).formatToParts(date);
+  const get = (type: string) => parts.find((part) => part.type === type)?.value ?? "";
+  return {
+    time: `${get("hour")}:${get("minute")}`,
+    period: get("dayPeriod").toLowerCase(),
+  };
 }
 
 function formatDate(date: Date) {
@@ -256,56 +267,46 @@ export default function OverviewClockWeather() {
     );
   }
 
+  const clock = now ? formatClock(now) : null;
+
+  // Prefer the provider's day/night flag for the chosen location; fall back to the IST clock.
+  const hourIst = now
+    ? Number(
+        new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", hourCycle: "h23" }).format(now)
+      )
+    : 12;
+  const night = weather?.isDay !== undefined ? weather.isDay === 0 : hourIst < 6 || hourIst >= 18;
+  const scene: WeatherScene = weather ? sceneFor(weather.code) : "sunny";
+
   return (
-    <section className="overview-widgets" aria-label="Local time and weather">
-      <article className="overview-clock-card">
-        <div className="overview-widget-label">
-          <Clock3 size={16} />
-          <span>LOCAL TIME</span>
-          <span className="overview-widget-meta">IST</span>
-        </div>
-        <div className="overview-clock-time" aria-live="off">
-          {now ? formatClock(now) : "--:--:--"}
-        </div>
-        <div className="overview-clock-date">
-          {now ? formatDate(now) : "Loading date…"}
-        </div>
-      </article>
+    <section className="hero-row" data-night={night} aria-label="Local time and weather">
+      <div className="hero-block hero-time">
+        <p className="hero-figure" aria-live="off" suppressHydrationWarning>
+          <span>{clock ? clock.time : "--:--"}</span>
+          <small>{clock ? clock.period : ""}</small>
+        </p>
+        <p className="hero-meta" suppressHydrationWarning>
+          <span>{now ? formatDate(now) : "\u00a0"}</span>
+        </p>
+      </div>
 
-      <article className="overview-weather-card">
-        <div className="overview-widget-label">
-          <CloudSun size={16} />
-          <span>WEATHER</span>
-          <span className="overview-widget-meta">{location.label}</span>
-        </div>
+      <div className="hero-art" key={`${scene}-${night}`}>
+        <PixelWeather scene={scene} night={night} />
+      </div>
 
-        <div className="overview-weather-main">
-          <div className="overview-weather-icon">
-            {weather ? <WeatherIcon code={weather.code} /> : <CloudSun size={34} />}
-          </div>
-          <div className="overview-weather-temperature">
-            <strong>
-              {weather
-                ? `${Math.round(weather.temperature)}°`
-                : loading
-                  ? "--°"
-                  : "—"}
-            </strong>
-            <span>
-              {weather
-                ? weatherDescription(weather.code)
-                : loading
-                  ? "Loading current weather…"
-                  : "Weather unavailable"}
-            </span>
-          </div>
-          <div className="overview-weather-range">
-            <span>H {weather ? `${Math.round(weather.high)}°` : "—"}</span>
-            <span>L {weather ? `${Math.round(weather.low)}°` : "—"}</span>
-          </div>
-        </div>
+      <div className="hero-block hero-weather">
+        <p className="hero-figure">
+          <span>
+            {weather ? `${Math.round(weather.temperature)}°` : loading ? "--°" : "—"}
+          </span>
+          <small className="hero-word">
+            {weather ? weatherDescription(weather.code) : loading ? "Loading" : "Unavailable"}
+          </small>
+        </p>
 
-        <div className="overview-weather-details">
+        <p className="hero-meta">
+          {weather ? <WeatherIcon code={weather.code} /> : null}
+          <span>{location.label}</span>
           <span>
             <Thermometer size={14} />
             Feels {weather ? `${Math.round(weather.feelsLike)}°` : "—"}
@@ -318,47 +319,36 @@ export default function OverviewClockWeather() {
             <Wind size={14} />
             {weather ? `${Math.round(weather.wind)} km/h` : "—"}
           </span>
-        </div>
+          <span>
+            H {weather ? `${Math.round(weather.high)}°` : "—"} · L{" "}
+            {weather ? `${Math.round(weather.low)}°` : "—"}
+          </span>
+        </p>
 
-        <div className="overview-weather-footer">
-          <a
-            href="https://open-meteo.com/"
-            target="_blank"
-            rel="noreferrer"
-            className="overview-weather-attribution"
+        <div className="hero-tools">
+          <button type="button" onClick={useMyLocation} disabled={locating} title="Use your current location">
+            <MapPin size={14} />
+            {locating ? "Locating…" : "My location"}
+          </button>
+          <button
+            type="button"
+            onClick={() => void loadWeather()}
+            disabled={loading}
+            title="Refresh weather"
+            aria-label="Refresh weather"
           >
-            Weather data by Open-Meteo
+            <RefreshCw size={14} className={loading ? "overview-spin" : ""} />
+          </button>
+          <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">
+            Open-Meteo
           </a>
-          <div className="overview-weather-actions">
-            <button
-              type="button"
-              onClick={useMyLocation}
-              disabled={locating}
-              title="Use your current location"
-            >
-              <MapPin size={14} />
-              {locating ? "Locating…" : "My location"}
-            </button>
-            <button
-              type="button"
-              onClick={() => void loadWeather()}
-              disabled={loading}
-              title="Refresh weather"
-              aria-label="Refresh weather"
-            >
-              <RefreshCw
-                size={14}
-                className={loading ? "overview-spin" : ""}
-              />
-            </button>
-          </div>
         </div>
         {error ? (
-          <p className="overview-weather-error" role="status">
+          <p className="hero-error" role="status">
             {error}
           </p>
         ) : null}
-      </article>
+      </div>
     </section>
   );
 }

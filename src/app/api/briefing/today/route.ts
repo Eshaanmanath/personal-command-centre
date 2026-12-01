@@ -12,7 +12,7 @@ export async function GET() {
   const day = getIndiaDayRange().day;
   const { data, error } = await admin
     .from("daily_briefings")
-    .select("content, generated_at, briefing_date")
+    .select("content, generated_at, briefing_date, source_data")
     .eq("user_id", user.id)
     .eq("briefing_date", day)
     .eq("briefing_type", "morning")

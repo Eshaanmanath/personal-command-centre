@@ -354,7 +354,6 @@ export default function InboxView() {
     <div className="inbox-page">
       <section className="page-heading inbox-page-heading">
         <div>
-          <p className="eyebrow">YOUR COMMUNICATIONS</p>
           <h1>Inbox</h1>
           <p className="muted">
             A focused view of your latest Gmail messages.

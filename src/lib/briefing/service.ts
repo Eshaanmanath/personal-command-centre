@@ -172,7 +172,7 @@ export async function generateMorningBriefing(userId: string, options: { force?:
   const range = getIndiaDayRange();
   const { data: existing, error: existingError } = await admin
     .from("daily_briefings")
-    .select("id, content, generated_at, telegram_sent_at")
+    .select("id, content, generated_at, telegram_sent_at, source_data")
     .eq("user_id", userId)
     .eq("briefing_date", range.day)
     .eq("briefing_type", "morning")
@@ -182,7 +182,7 @@ export async function generateMorningBriefing(userId: string, options: { force?:
     if (options.sendTelegram !== false && !existing.telegram_sent_at) {
       await sendBriefingOnce(userId, range.day, "morning", existing.content as string);
     }
-    return { content: existing.content as string, generated_at: existing.generated_at as string, alreadyGenerated: true };
+    return { content: existing.content as string, generated_at: existing.generated_at as string, source_data: existing.source_data ?? null, alreadyGenerated: true };
   }
 
   const data = await loadBriefingData(userId);
@@ -202,7 +202,7 @@ export async function generateMorningBriefing(userId: string, options: { force?:
   if (options.sendTelegram !== false) {
     await sendBriefingOnce(userId, range.day, "morning", content);
   }
-  return { content, generated_at: generatedAt, alreadyGenerated: false };
+  return { content, generated_at: generatedAt, source_data: data, alreadyGenerated: false };
 }
 
 async function sendBriefingOnce(userId: string, day: string, type: "morning" | "evening", content: string, keyboard?: Array<Array<{ text: string; callback_data: string }>>) {

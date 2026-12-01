@@ -22,8 +22,6 @@ export default async function LoginPage({
     <main className="login-page">
       <div className="login-card">
         <div className="brand-mark">P</div>
-
-        <p className="eyebrow">PERSONAL WORKSPACE</p>
         <h1>Welcome back.</h1>
         <p className="muted">
           Sign in to your personal command centre.
@@ -58,7 +56,7 @@ export default async function LoginPage({
         </form>
 
         <p className="login-footer">
-          Private workspace · Owner access only
+          Private workspace. Owner access only.
         </p>
       </div>
     </main>
