@@ -10,6 +10,7 @@ import {
   RefreshCw,
   Sparkles,
 } from "lucide-react";
+import Themed from "@/components/themed";
 import {
   parseBriefingText,
   type Briefing,
@@ -96,7 +97,7 @@ function StructuredBriefing({ source, focus }: { source: BriefingSource; focus: 
       <div className="briefing-summary">
         <div className="briefing-focus">
           <p className="briefing-focus-title">
-            <Sparkles size={15} /> Focus for today
+            <Sparkles size={15} /> <Themed clean="Focus for today" pixel="Main quest" />
           </p>
           <p>
             {focus ||
@@ -119,7 +120,9 @@ function StructuredBriefing({ source, focus }: { source: BriefingSource; focus: 
         <section className="bpanel bpanel-agenda">
           <div className="bpanel-head">
             <span className="bpanel-icon"><CalendarClock size={18} /></span>
-            <h3>Agenda</h3>
+            <h3>
+              <Themed clean="Agenda" pixel="Schedule" />
+            </h3>
             <span className="bpanel-count">
               {events.length ? `${events.length} event${events.length === 1 ? "" : "s"}` : ""}
             </span>
@@ -160,7 +163,9 @@ function StructuredBriefing({ source, focus }: { source: BriefingSource; focus: 
         <section className="bpanel bpanel-tasks">
           <div className="bpanel-head">
             <span className="bpanel-icon"><CheckCheck size={18} /></span>
-            <h3>Tasks</h3>
+            <h3>
+              <Themed clean="Tasks" pixel="Quests" />
+            </h3>
           </div>
           {overdue.length || dueToday.length ? (
             <>
@@ -175,7 +180,9 @@ function StructuredBriefing({ source, focus }: { source: BriefingSource; focus: 
         <section className="bpanel bpanel-projects">
           <div className="bpanel-head">
             <span className="bpanel-icon"><FolderKanban size={18} /></span>
-            <h3>Projects</h3>
+            <h3>
+              <Themed clean="Projects" pixel="Builds" />
+            </h3>
           </div>
           {projects.length ? (
             <ul>
@@ -212,7 +219,9 @@ function StructuredBriefing({ source, focus }: { source: BriefingSource; focus: 
         <section className="bpanel bpanel-inbox">
           <div className="bpanel-head">
             <span className="bpanel-icon"><Inbox size={18} /></span>
-            <h3>Inbox</h3>
+            <h3>
+              <Themed clean="Inbox" pixel="Mailbox" />
+            </h3>
             <span className="bpanel-count">{emails.length ? `${emails.length} unread` : ""}</span>
           </div>
           {emails.length ? (
@@ -274,7 +283,7 @@ function TextBriefing({ content }: { content: string }) {
         <div className="briefing-summary" style={{ gridTemplateColumns: "1fr" }}>
           <div className="briefing-focus">
             <p className="briefing-focus-title">
-              <Sparkles size={15} /> Focus for today
+              <Sparkles size={15} /> <Themed clean="Focus for today" pixel="Main quest" />
             </p>
             <p>{focus}</p>
           </div>
@@ -318,6 +327,19 @@ export default function BriefingPanel() {
       .finally(() => setLoading(false));
   }, [load]);
 
+  // Keep the lists current: reload when the tab regains focus and every few minutes.
+  useEffect(() => {
+    const reload = () => {
+      if (document.visibilityState === "visible") load().catch(() => {});
+    };
+    document.addEventListener("visibilitychange", reload);
+    const id = window.setInterval(reload, 3 * 60_000);
+    return () => {
+      document.removeEventListener("visibilitychange", reload);
+      window.clearInterval(id);
+    };
+  }, [load]);
+
   async function refresh() {
     setRefreshing(true);
     setError("");
@@ -347,10 +369,12 @@ export default function BriefingPanel() {
   return (
     <div className="briefing">
       <div className="briefing-head">
-        <h2>Today&rsquo;s briefing</h2>
+        <h2>
+          <Themed clean="Today’s briefing" pixel="Quest log" />
+        </h2>
         {briefing ? (
           <div className="briefing-head-side">
-            <span className="briefing-stamp">Updated {formatStamp(briefing.generated_at)}</span>
+            <span className="briefing-stamp">Summary from {formatStamp(briefing.generated_at)} · lists are live</span>
             <button type="button" className="briefing-refresh" onClick={refresh} disabled={refreshing}>
               <RefreshCw size={14} className={refreshing ? "spin" : ""} />
               {refreshing ? "Updating…" : "Refresh"}

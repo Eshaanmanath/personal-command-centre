@@ -46,7 +46,11 @@ function formatEventTime(value: string) {
   return new Intl.DateTimeFormat("en-IN", { timeZone: TZ, hour: "2-digit", minute: "2-digit" }).format(date);
 }
 
-async function loadBriefingData(userId: string) {
+/**
+ * Everything that changes during the day (tasks, project progress, unread mail).
+ * The dashboard reads this live; the saved briefing only keeps the AI summary and calendar.
+ */
+export async function loadCoreBriefingData(userId: string) {
   const admin = createAdminClient();
   const range = getIndiaDayRange();
   const { data: tasks, error: taskError } = await admin
@@ -110,6 +114,22 @@ async function loadBriefingData(userId: string) {
     };
   });
 
+  return {
+    date: range.day,
+    counts: { overdue: overdue.length, due_today: dueToday.length, open: openTasks.length, high_priority: highPriority.length },
+    overdue: overdue.slice(0, 8).map((task) => ({ title: task.title, priority: task.priority, due: formatIndiaDateTime(task.due_at) })),
+    due_today: dueToday.slice(0, 12).map((task) => ({ title: task.title, priority: task.priority, due: formatIndiaDateTime(task.due_at) })),
+    high_priority: highPriority.slice(0, 8).map((task) => ({ title: task.title, priority: task.priority, due: formatIndiaDateTime(task.due_at) })),
+    projects: projectProgress.slice(0, 10),
+    emails: emailHighlights,
+  };
+}
+
+async function loadBriefingData(userId: string) {
+  const admin = createAdminClient();
+  const range = getIndiaDayRange();
+  const core = await loadCoreBriefingData(userId);
+
   let calendarEvents: Array<{ title: string; start: string; end: string; location: string }> = [];
   let calendarNotice = "";
   const { data: connection, error: connectionError } = await admin
@@ -130,13 +150,7 @@ async function loadBriefingData(userId: string) {
   }
 
   return {
-    date: range.day,
-    counts: { overdue: overdue.length, due_today: dueToday.length, open: openTasks.length, high_priority: highPriority.length },
-    overdue: overdue.slice(0, 8).map((task) => ({ title: task.title, priority: task.priority, due: formatIndiaDateTime(task.due_at) })),
-    due_today: dueToday.slice(0, 12).map((task) => ({ title: task.title, priority: task.priority, due: formatIndiaDateTime(task.due_at) })),
-    high_priority: highPriority.slice(0, 8).map((task) => ({ title: task.title, priority: task.priority, due: formatIndiaDateTime(task.due_at) })),
-    projects: projectProgress.slice(0, 10),
-    emails: emailHighlights,
+    ...core,
     calendar: calendarEvents.map((event) => ({ ...event, start_label: formatEventTime(event.start), end_label: formatEventTime(event.end) })),
     calendar_notice: calendarNotice,
   };
